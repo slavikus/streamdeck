@@ -21,8 +21,8 @@ export class DialAction<T extends JsonObject = JsonObject> extends Action<T> {
 	constructor(source: WillAppear<JsonObject>) {
 		super(source);
 
-		if (source.payload.controller !== "Encoder") {
-			throw new Error("Unable to create DialAction; source event is not a Encoder");
+		if (source.payload.controller !== "Encoder" && source.payload.controller !== "Neo") {
+			throw new Error("Unable to create DialAction; source event is not a Encoder or Neo");
 		}
 
 		this.#coordinates = Object.freeze(source.payload.coordinates);

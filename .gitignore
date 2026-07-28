@@ -11,3 +11,4 @@ dist/
 # Shared package files
 packages/plugin/README.md
 packages/plugin/LICENSE
+.DS_Store

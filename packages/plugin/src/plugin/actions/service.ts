@@ -53,7 +53,7 @@ class ActionService extends ReadOnlyActionStore {
 
 		// Adds the action to the store.
 		connection.prependListener("willAppear", (ev) => {
-			const action = ev.payload.controller === "Encoder" ? new DialAction(ev) : new KeyAction(ev);
+			const action = (ev.payload.controller === "Encoder" || ev.payload.controller === "Neo") ? new DialAction(ev) : new KeyAction(ev);
 			actionStore.set(action);
 			if (actionConfig.useExperimentalMessageIdentifiers) {
 				settingsCache.set(ev.context, ev.payload.settings);

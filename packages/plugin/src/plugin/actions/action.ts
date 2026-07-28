@@ -69,7 +69,7 @@ export class Action<T extends JsonObject = JsonObject> extends ActionContext {
 	 * @returns `true` when this instance is a dial; otherwise `false`.
 	 */
 	public isDial(): this is DialAction<T> {
-		return this.controllerType === "Encoder";
+		return (this.controllerType === "Encoder" || this.controllerType === "Neo");
 	}
 
 	/**
