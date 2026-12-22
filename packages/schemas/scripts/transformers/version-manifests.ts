@@ -6,7 +6,36 @@ import { type JSONSchema7 } from "json-schema";
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function versionManifests(schema: any): void {
-	const { Manifest: manifest } = schema.definitions;
+	const { ActionManifest: manifest, Manifest, WidgetCompatibility } = schema.definitions;
+
+	// Select the package format first. Widget packages have an open-ended app
+	// minimum, while the action schemas describe specific historical releases.
+	const widget = Manifest.anyOf.find((entry: JSONSchema7) => entry.properties?.Widgets);
+	if (!widget) {
+		throw new TypeError("Widget manifest definition not found");
+	}
+
+	schema.definitions.Manifest = {
+		type: "object",
+		if: { required: ["Widgets"] },
+		then: widget,
+		else: { $ref: "#/definitions/ActionManifest" },
+	};
+
+	// Widget assets and entry points must stay inside the package. Reject
+	// remote URLs, drive letters and nested parent segments before packing.
+	for (const definition of [widget, schema.definitions.Widget]) {
+		for (const property of Object.values<JSONSchema7>(definition.properties)) {
+			if ("filePath" in property && property.pattern) {
+				property.pattern = "^(?!.*:)(?!.*[\\\\/]\\.\\.(?:[\\\\/]|$))(?=.)" + property.pattern.slice(1);
+			}
+		}
+	}
+
+	// Model keys are meaningful only within one family.
+	WidgetCompatibility.dependencies = {
+		Models: { required: ["Targets"], properties: { Targets: { maxItems: 1 } } },
+	};
 
 	// When there is only a single structure, our job here is done.
 	if (manifest.anyOf === undefined) {
@@ -40,16 +69,16 @@ export function versionManifests(schema: any): void {
 			}
 
 			versions.add(version);
-			schema.definitions.Manifest.allOf.push({
+			manifest.allOf.push({
 				if: getMinimumVersionSchema(version),
 				then: manifestVersionDefinition,
 			});
 		}
 	}
 
-	// We've replace the anyOf, so remove it; finally set type for all versions.
-	delete schema.definitions.Manifest.anyOf;
-	schema.definitions.Manifest = {
+	// The version conditions replace the original union.
+	delete manifest.anyOf;
+	schema.definitions.ActionManifest = {
 		...manifest,
 		...getMinimumVersionSchema(versions),
 	};

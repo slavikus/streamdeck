@@ -12,6 +12,9 @@ export default defineConfig([
 				"warn",
 				{
 					definedTags: [
+						"asType",
+						"exclusiveMinimum",
+						"minLength",
 						"errorMessage",
 						"discriminator",
 						"filePath",

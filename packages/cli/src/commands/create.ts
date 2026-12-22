@@ -17,40 +17,51 @@ import { restart } from "./restart";
 
 const TEMPLATE_PLUGIN_UUID = "com.elgato.template";
 
+/** Options for the project creation wizard. */
+type CreateOptions = {
+	/** SDK package spec for an optional widget-only project. */
+	widget?: string;
+};
+
 /**
  * Guides the user through a creation wizard, scaffolding a Stream Deck plugin.
  */
-export const create = command(async (options, stdout) => {
-	// Show the welcome, and gather all of the required input from the user.
-	showWelcome(stdout);
-	const pluginInfo = await promptForPluginInfo();
-	const destination = await validateDestination(pluginInfo.uuid.split(".")[2] || "", stdout);
+export const create = command<CreateOptions>(
+	async (options, stdout) => {
+		// Show the welcome, and gather all of the required input from the user.
+		showWelcome(stdout);
+		const widgetSdk =
+			options.widget && fs.existsSync(options.widget) ? `file:${path.resolve(options.widget)}` : options.widget;
+		const pluginInfo = { ...(await promptForPluginInfo()), widgetSdk };
+		const destination = await validateDestination(pluginInfo.uuid.split(".")[2] || "", stdout);
 
-	// Prompt the user to confirm the information.
-	if (!(await isPluginInfoCorrect(stdout))) {
-		return stdout.info("Aborted").exit();
-	}
+		// Prompt the user to confirm the information.
+		if (!(await isPluginInfoCorrect(stdout))) {
+			return stdout.info("Aborted").exit();
+		}
 
-	// Run final pre-checks.
-	validateFinalPreChecks(pluginInfo, destination, stdout);
+		// Run final pre-checks.
+		validateFinalPreChecks(pluginInfo, destination, stdout);
 
-	// Begin.
-	stdout.log();
-	stdout.log(`Creating ${chalk.blue(pluginInfo.name)}...`);
+		// Begin.
+		stdout.log();
+		stdout.log(`Creating ${chalk.blue(pluginInfo.name)}...`);
 
-	// Enable developer mode, and generate the plugin from the template.
-	await stdout.spin("Enabling developer mode", () => setDeveloperMode({ quiet: true }));
-	await stdout.spin("Generating plugin", () => renderTemplate(destination, pluginInfo));
+		// Enable developer mode, and generate the plugin from the template.
+		await stdout.spin("Enabling developer mode", () => setDeveloperMode({ quiet: true }));
+		await stdout.spin("Generating plugin", () => renderTemplate(destination, pluginInfo));
 
-	// Install node dependencies, build the plugin, and finalize the setup.
-	const { packageManager: npm } = getConfig();
-	await stdout.spin("Installing dependencies", () => run(`${npm} install`, { cwd: destination }));
-	await stdout.spin("Building plugin", () => run(`${npm} run build`, { cwd: destination }));
-	await stdout.spin("Finalizing setup", () => finalize(destination, pluginInfo));
+		// Install node dependencies, build the plugin, and finalize the setup.
+		const { packageManager: npm } = getConfig();
+		await stdout.spin("Installing dependencies", () => run(`${npm} install`, { cwd: destination }));
+		await stdout.spin("Building plugin", () => run(`${npm} run build`, { cwd: destination }));
+		await stdout.spin("Finalizing setup", () => finalize(destination, pluginInfo));
 
-	stdout.log().log(chalk.green("Successfully created plugin!"));
-	await tryOpenVSCode(destination, stdout);
-});
+		stdout.log().log(chalk.green("Successfully created plugin!"));
+		await tryOpenVSCode(destination, stdout);
+	},
+	{ widget: "" },
+);
 
 /**
  * Shows the welcome message.
@@ -214,7 +225,7 @@ function createTemplateRenderer(
 			...options,
 			npm: {
 				cli: config.npm.cli.version,
-				streamDeck: config.npm.streamDeck.version,
+				streamDeck: pluginInfo.widgetSdk || config.npm.streamDeck.version,
 			},
 		},
 	});
@@ -230,9 +241,11 @@ async function renderTemplate(destination: string, pluginInfo: PluginInfo): Prom
 	await Promise.all([
 		template.copy(".vscode"),
 		template.copy(`${TEMPLATE_PLUGIN_UUID}.sdPlugin/imgs`, `${pluginInfo.uuid}.sdPlugin/imgs`),
-		template.copy(`${TEMPLATE_PLUGIN_UUID}.sdPlugin/ui`, `${pluginInfo.uuid}.sdPlugin/ui`),
+		pluginInfo.widgetSdk
+			? template.copy("widget/index.html", `${pluginInfo.uuid}.sdPlugin/widgets/clock/index.html`)
+			: template.copy(`${TEMPLATE_PLUGIN_UUID}.sdPlugin/ui`, `${pluginInfo.uuid}.sdPlugin/ui`),
 		template.copy(`${TEMPLATE_PLUGIN_UUID}.sdPlugin/manifest.json.ejs`, `${pluginInfo.uuid}.sdPlugin/manifest.json`),
-		template.copy("src"),
+		pluginInfo.widgetSdk ? template.copy("widget/plugin.ts.ejs", "src/plugin.ts") : template.copy("src"),
 		template.copy("_.gitignore", ".gitignore"),
 		template.copy("AGENTS.md"),
 		template.copy("package.json.ejs"),
@@ -303,6 +316,9 @@ function required(error: string) {
  * Provides information about the plugin.
  */
 type PluginInfo = {
+	/** npm package spec for an SDK supporting widget registration. */
+	widgetSdk?: string;
+
 	/**
 	 * Author of the plugin; this can be a user, or an organization.
 	 */

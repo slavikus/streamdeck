@@ -2,6 +2,10 @@
 
 ## Manifest
 
+A package with a `Widgets` field uses the SDK 4 schema in `manifest/v9.0.ts`. It requires a Node.js entry point and at least one widget. It may also declare actions. The generator selects this schema before applying the historical app version checks. The CLI additionally checks the packaged files, UUIDs and relationships between numeric bounds.
+
+### Action-only packages
+
 Manifest versioning is achieved using reverse-migrations, by extending the versions successor and utilizing the `Omit` utility type to _remove_ new features, for example:
 
 ```mermaid

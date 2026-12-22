@@ -3,7 +3,7 @@ import { rule } from "../../rule";
 import { type PluginContext } from "../plugin";
 
 /**
- * Validates the unique identifiers within the manifest, ensuring the `UUID` matches the parent directory, and the actions' `UUID` are unique and are prefixed with the plugin's `UUID`.
+ * Validates the unique identifiers within the manifest, ensuring the `UUID` matches the parent directory, and action and widget identifiers do not collide.
  */
 export const manifestUuids = rule<PluginContext>(async function (plugin: PluginContext) {
 	const { value: manifest } = plugin.manifest;
@@ -16,23 +16,30 @@ export const manifestUuids = rule<PluginContext>(async function (plugin: PluginC
 		});
 	}
 
-	// Check all of the action identifiers.
 	const uuids = new Set<string>();
-	manifest.Actions?.forEach(({ UUID: uuid }) => {
-		if (uuid?.value === undefined) {
-			return;
+	for (const collection of ["Actions", "Widgets"] as const) {
+		const definitions = manifest[collection];
+		if (!Array.isArray(definitions)) {
+			continue;
 		}
 
-		// Validate the action identifier is unique.
-		if (uuids.has(uuid.value)) {
-			this.addError(plugin.manifest.path, "must be unique", uuid);
-		} else {
+		for (const { UUID: uuid } of definitions) {
+			if (typeof uuid?.value !== "string") {
+				continue;
+			}
+
+			if (uuids.has(uuid.value)) {
+				this.addError(plugin.manifest.path, "must be unique across actions and widgets", uuid);
+			}
 			uuids.add(uuid.value);
-		}
 
-		// Check if the action identifier is prefixed with the plugin identifier.
-		if (plugin.hasValidId && !uuid.value.startsWith(`${plugin.id}.`)) {
-			this.addWarning(plugin.manifest.path, `should be prefixed with ${colorize(plugin.id)}`, uuid);
+			if (plugin.hasValidId && !uuid.value.startsWith(`${plugin.id}.`)) {
+				if (collection === "Widgets") {
+					this.addError(plugin.manifest.path, `must be prefixed with ${colorize(plugin.id)}`, uuid);
+				} else {
+					this.addWarning(plugin.manifest.path, `should be prefixed with ${colorize(plugin.id)}`, uuid);
+				}
+			}
 		}
-	});
+	}
 });

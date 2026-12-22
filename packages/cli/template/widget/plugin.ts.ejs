@@ -1,0 +1,7 @@
+import streamDeck, { SingletonWidget, widget } from "@elgato/streamdeck";
+
+@widget({ UUID: "<%- uuid %>.clock" })
+class Clock extends SingletonWidget {}
+
+streamDeck.widgets.registerWidget(new Clock());
+streamDeck.connect();

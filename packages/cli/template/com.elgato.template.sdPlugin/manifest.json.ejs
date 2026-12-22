@@ -2,6 +2,19 @@
 	"Name": <%- JSON.stringify(name) %>,
 	"Version": "0.1.0.0",
 	"Author": <%- JSON.stringify(author) %>,
+<% if (widgetSdk) { -%>
+	"Widgets": [
+		{
+			"Name": "Clock",
+			"UUID": "<%- uuid %>.clock",
+			"Icon": "imgs/actions/counter/icon",
+			"Path": "widgets/clock/index.html",
+			"PreviewImage": "imgs/actions/counter/key",
+			"MaxFrameRate": 1,
+			"Compatibility": [{ "MinimumSize": [48, 48] }]
+		}
+	],
+<% } else { -%>
 	"Actions": [
 		{
 			"Name": "Counter",
@@ -20,14 +33,15 @@
 			]
 		}
 	],
+<% } -%>
 	"Category": <%- JSON.stringify(name) %>,
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
 	"Description": <%- JSON.stringify(description) %>,
 	"Icon": "imgs/plugin/marketplace",
-	"SDKVersion": 3,
+	"SDKVersion": <%- widgetSdk ? 4 : 3 %>,
 	"Software": {
-		"MinimumVersion": "7.1"
+		"MinimumVersion": "<%- widgetSdk ? '9.0' : '7.1' %>"
 	},
 	"OS": [
 		{

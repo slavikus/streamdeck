@@ -5,7 +5,7 @@ import { colorize } from "../../../common/stdout";
 import { aggregate } from "../../../common/utils";
 import type { FilePathOptions } from "../../../json";
 import { isPredefinedLayoutLike } from "../../../stream-deck";
-import { getIgnores, streamDeckIgnoreFilename } from "../../../system/fs";
+import { getFiles, getIgnores, isDirectory, streamDeckIgnoreFilename } from "../../../system/fs";
 import { rule } from "../../rule";
 import { type PluginContext } from "../plugin";
 
@@ -25,6 +25,16 @@ export const manifestFilesExist = rule<PluginContext>(async function (plugin: Pl
 
 	// Determine the values that require validating based on the JSON schema.
 	const filePaths = new Map<string, FilePathOptions>(plugin.manifest.schema.filePathsKeywords);
+
+	// Compare widget packages with the actual pack inventory. A path through a
+	// symlink or an ignored folder can exist on disk but be absent from the archive.
+	const packaged = new Set<string>();
+	const widgetPackage = Array.isArray(plugin.manifest.value.Widgets);
+	if (widgetPackage && isDirectory(this.path)) {
+		for await (const file of getFiles(this.path)) {
+			packaged.add(file.path.relative.replaceAll("\\", "/"));
+		}
+	}
 
 	// Remove layout file paths to validate if they're predefined layouts.
 	plugin.manifest.value.Actions?.forEach((action) => {
@@ -60,7 +70,7 @@ export const manifestFilesExist = rule<PluginContext>(async function (plugin: Pl
 		let resolvedPath: string | undefined = undefined;
 		for (const possiblePath of possiblePaths) {
 			const path = resolve(this.path, possiblePath);
-			if (existsSync(path)) {
+			if (widgetPackage ? packaged.has(possiblePath) : existsSync(path)) {
 				// If the path has already been resolved, there are files with duplicate names, e.g. "my-image.png" and "my-image.svg". Warn, and highlighted the resolved path.
 				if (resolvedPath !== undefined) {
 					this.addWarning(

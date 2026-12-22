@@ -46,6 +46,7 @@
         "dev:exports": "wireit",
         "lint": "eslint --max-warnings 0",
         "typecheck": "wireit",
+        "test": "wireit",
         "prepack": "cp ../../LICENSE . && pnpm --filter @elgato/docs run build cli"
     },
     "wireit": {
@@ -102,6 +103,14 @@
             "command": "pnpm run build:exports",
             "env": {
                 "WIREIT_WATCH": "true"
+            }
+        },
+        "test": {
+            "command": "node --test tests/widgets.test.mjs",
+            "dependencies": ["build:bin"],
+            "files": ["tests/**", "../schemas/src/streamdeck/plugins/manifest/__tests__/files/v9.0.json"],
+            "env": {
+                "SDK4_WIDGET_FIXTURES": { "external": true }
             }
         },
         "typecheck": {

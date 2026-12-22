@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { Ajv, type ErrorObject } from "ajv";
 
 import { keywordDefinitions } from "../src/index.js";
-import type { Manifest } from "../src/streamdeck/plugins/index.js";
+import type { ActionManifest, WidgetManifest } from "../src/streamdeck/plugins/index.js";
 import type { Layout } from "../src/streamdeck/plugins/schemas.js";
 
 /**
@@ -13,9 +13,9 @@ import type { Layout } from "../src/streamdeck/plugins/schemas.js";
  * @param modify Optional modifier to be applied before validation.
  * @returns Collection of errors as the result of validation.
  */
-export function validateStreamDeckPluginManifest(
+export function validateStreamDeckPluginManifest<T extends ActionManifest | WidgetManifest = ActionManifest>(
 	filename: string,
-	modify?: (manifest: Manifest) => void,
+	modify?: (manifest: T) => void,
 ): ErrorObject<string, Record<string, unknown>, unknown>[] {
 	return validate(
 		`../src/streamdeck/plugins/manifest/__tests__/files/${filename}`,

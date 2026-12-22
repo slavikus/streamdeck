@@ -6,7 +6,8 @@ import { packageManager } from "./package-manager";
 program
 	.command("create")
 	.description("Stream Deck plugin creation wizard.")
-	.action(() => create());
+	.option("--widget <sdk>", "Create an SDK 4 clock widget using the specified npm version or local SDK tarball")
+	.action((options) => create(options));
 
 program
 	.command("link")

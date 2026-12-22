@@ -155,6 +155,10 @@ export class JsonSchema<T extends object> {
 				: "must not contain additional properties";
 		}
 
+		if (keyword === "const") {
+			return `must be ${params.allowedValue}`;
+		}
+
 		if (keyword === "enum") {
 			const values = aggregate(params.allowedValues, "or", colorize);
 			return values !== undefined ? `must be ${values}` : message || `failed validation for keyword: ${keyword}`;

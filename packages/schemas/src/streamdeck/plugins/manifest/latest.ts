@@ -1,5 +1,16 @@
 import type { DeviceType } from "../device-type.js";
-import type { Manifest as ManifestSchema } from "../schemas.js";
+import type { ActionManifest as ManifestSchema } from "../schemas.js";
+import type { WidgetManifest } from "./v9.0.js";
+
+export type { Widget, WidgetCompatibility, WidgetManifest } from "./v9.0.js";
+
+/** A widget package may also contain ordinary actions. */
+export type Manifest =
+	| WidgetManifest
+	| (ActionManifest & {
+			/** Widget declarations require SDK 4. */
+			Widgets?: never;
+	  });
 
 /**
  * Determines the Stream Deck software requirements for this plugin.
@@ -14,7 +25,7 @@ export type Software = {
 /**
  * Defines the plugin and available actions, and all information associated with them, including the plugin's entry point, all iconography, action default behavior, etc.
  */
-export type Manifest = {
+export type ActionManifest = {
 	/**
 	 * Collection of actions provided by the plugin, and all of their information; this can include actions that are available to users via the actions list, and actions that are
 	 * hidden to the user but available to pre-defined profiles distributed with the plugin (`Manifest.Actions.VisibleInActionsList`).

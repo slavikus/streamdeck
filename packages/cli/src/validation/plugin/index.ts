@@ -10,6 +10,7 @@ import { manifestFilesExist } from "./rules/manifest-files-exist";
 import { manifestExistsAndSchemaIsValid } from "./rules/manifest-schema";
 import { manifestUrlsExist } from "./rules/manifest-urls-exist";
 import { manifestUuids } from "./rules/manifest-uuids";
+import { widgetCompatibility } from "./rules/manifest-widgets";
 import { pathIsDirectoryAndUuid } from "./rules/path-input";
 
 /**
@@ -24,6 +25,7 @@ export async function validatePlugin(opts: PluginValidationOptions): Promise<Val
 		manifestExistsAndSchemaIsValid,
 		manifestFilesExist,
 		manifestUuids,
+		widgetCompatibility,
 		manifestUrlsExist,
 		categoryMatchesName,
 		layoutsExistAndSchemasAreValid,

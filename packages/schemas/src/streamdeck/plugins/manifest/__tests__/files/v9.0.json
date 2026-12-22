@@ -1,0 +1,26 @@
+{
+    "UUID": "com.example.clock",
+    "Name": "Clock",
+    "Version": "1.0.0.0",
+    "Author": "Example",
+    "Description": "Show local time.",
+    "Icon": "imgs/plugin",
+    "SDKVersion": 4,
+    "Software": { "MinimumVersion": "9.0" },
+    "OS": [
+        { "Platform": "mac", "MinimumVersion": "13" },
+        { "Platform": "windows", "MinimumVersion": "10" }
+    ],
+    "CodePath": "bin/plugin.js",
+    "Nodejs": { "Version": "24" },
+    "Widgets": [
+        {
+            "UUID": "com.example.clock.local",
+            "Name": "Local time",
+            "Icon": "imgs/clock",
+            "Path": "widgets/clock/index.html",
+            "PreviewImage": "imgs/preview",
+            "Compatibility": [{ "MinimumSize": [48, 48] }]
+        }
+    ]
+}
