@@ -19,6 +19,7 @@ import { ActionContext } from "./context.js";
 import type { DialAction } from "./dial.js";
 import type { KeyAction } from "./key.js";
 import type { NeoInfobarAction } from "./neo-infobar.js";
+import { switchToWidget, type SwitchToWidgetResult } from "./switch-to-widget.js";
 
 const REQUEST_TIMEOUT = 15 * 1000; // 15s
 
@@ -125,6 +126,15 @@ export class ActionBase<TSettings extends JsonObject> extends ActionContext {
 			context: this.id,
 			payload: value,
 		});
+	}
+
+	/**
+	 * Selects a widget declared by this plugin for the current page visit.
+	 * @param uuid Manifest UUID of the widget to activate.
+	 * @returns A result when the host commits, even if this action disappears during the switch.
+	 */
+	public switchToWidget(uuid: string): Promise<SwitchToWidgetResult> {
+		return switchToWidget(this.id, uuid);
 	}
 
 	/**

@@ -140,4 +140,4 @@ export class DialAction<TSettings extends JsonObject> extends ActionBase<TSettin
 /**
  * Options that define the trigger descriptions associated with an action.
  */
-export type TriggerDescriptionOptions = SetTriggerDescription["payload"];
+export type TriggerDescriptionOptions = Omit<SetTriggerDescription["payload"], "dial">;

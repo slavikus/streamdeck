@@ -70,6 +70,14 @@ describe("connection", () => {
 			});
 		});
 
+		it("reports transport loss and refuses further commands", async () => {
+			await connection.connect();
+			const closed = new Promise<void>((resolve) => connection.once("disconnected", resolve));
+			server.close();
+			await closed;
+			await expect(connection.send({ event: "getSettings", context: "abc123" })).rejects.toThrow("closed");
+		});
+
 		it("emits connected", async () => {
 			// Arrange.
 			const listener = vi.fn();

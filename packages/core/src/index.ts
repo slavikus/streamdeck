@@ -10,7 +10,9 @@ export {
 	type LogMessage,
 	type OpenUrl,
 	type PluginCommand,
+	type ReloadWidget,
 	type SendToPropertyInspector,
+	type SendToWidget,
 	type SetFeedback,
 	type SetFeedbackLayout,
 	type SetGlobalSettings,
@@ -23,6 +25,7 @@ export {
 	type ShowAlert,
 	type ShowOk,
 	type SwitchToProfile,
+	type SwitchToWidget,
 } from "./command.js";
 
 /**
@@ -46,6 +49,8 @@ export {
 } from "./events/device.js";
 export { type DialDown, type DialRotate, type DialUp, type TouchTap } from "./events/encoder.js";
 export { type EventIdentifier, type PluginEvent, type PluginEventMap } from "./events/events.js";
+export type { WidgetLayout, WidgetMessage, WidgetPayload, WidgetPayloads } from "./events/widget.js";
+export type { SwitchToWidgetErrorCode, SwitchToWidgetResponse, SwitchToWidgetResult } from "./events/switch-to-widget.js";
 export { type KeyDown, type KeyUp } from "./events/keypad.js";
 export {
 	type ApplicationDidLaunch,

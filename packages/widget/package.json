@@ -1,0 +1,9 @@
+{
+    "name": "@elgato/widget",
+    "version": "0.1.0",
+    "description": "TypeScript declarations for the Stream Deck 9 widget page bridge.",
+    "types": "./index.d.ts",
+    "files": ["./index.d.ts"],
+    "author": "Elgato",
+    "license": "UNLICENSED"
+}

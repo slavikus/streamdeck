@@ -11,6 +11,7 @@ import * as profiles from "./profiles.js";
 import { settings, validateSettingsBehavior } from "./settings.js";
 import * as system from "./system.js";
 import { ui, type UIController } from "./ui.js";
+import { widgetService, type WidgetService } from "./widgets/service.js";
 
 /**
  * TODO: Remove these exports on next major version.
@@ -35,6 +36,7 @@ export {
 } from "@streamdeck/core";
 
 export * from "./actions/index.js";
+export * from "./widgets/index.js";
 export * from "./devices/index.js";
 export type * from "./events/index.js";
 export { type UIController };
@@ -48,6 +50,11 @@ export const streamDeck = {
 	 */
 	get actions(): ActionService {
 		return actionService;
+	},
+
+	/** Visible widget instances and local handler registration. */
+	get widgets(): WidgetService {
+		return widgetService;
 	},
 
 	/**

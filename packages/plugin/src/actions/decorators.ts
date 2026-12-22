@@ -6,7 +6,7 @@ import type { SingletonAction } from "./singleton-action.js";
 /**
  * Definition used to define an action.
  */
-type ActionDefinition = Pick<Unpack<Manifest["Actions"]>, "UUID">;
+type ActionDefinition = Pick<Unpack<NonNullable<Manifest["Actions"]>>, "UUID">;
 
 /**
  * Defines a Stream Deck action associated with the plugin.

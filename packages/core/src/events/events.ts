@@ -10,6 +10,7 @@ import type {
 import type { DeviceDidChange, DeviceDidConnect, DeviceDidDisconnect } from "./device.js";
 import type { DialDown, DialRotate, DialUp, TouchTap } from "./encoder.js";
 import type { KeyDown, KeyUp } from "./keypad.js";
+import type { SwitchToWidgetResponse } from "./switch-to-widget.js";
 import type {
 	ApplicationDidLaunch,
 	ApplicationDidTerminate,
@@ -54,6 +55,7 @@ export type PluginEvent =
 	| KeyUp<JsonObject>
 	| PropertyInspectorDidAppear
 	| PropertyInspectorDidDisappear
+	| SwitchToWidgetResponse
 	| SystemDidWakeUp
 	| TitleParametersDidChange<JsonObject>
 	| TouchTap<JsonObject>

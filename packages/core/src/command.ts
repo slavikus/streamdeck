@@ -215,6 +215,9 @@ export type SetState = ContextualizedCommandWithPayload<
 export type SetTriggerDescription = ContextualizedCommandWithPayload<
 	"setTriggerDescription",
 	{
+		/** Zero-based dial index for a widget. Omit to address all dials. */
+		dial?: number;
+
 		/**
 		 * Touchscreen "long-touch" interaction behavior description; when `undefined`, the description will not be shown.
 		 */
@@ -273,6 +276,24 @@ export type SendToPropertyInspector<TPayload extends JsonValue = JsonValue> = Co
 	TPayload
 >;
 
+/** Delivers a message directly to a visible widget view. */
+export type SendToWidget = ContextualizedCommandWithPayload<"sendToWidget", JsonValue>;
+
+/** Recreates a widget view without changing its instance state. */
+export type ReloadWidget = ContextualizedCommand<"reloadWidget">;
+
+/** Selects a widget on the current page of the originating action. */
+export type SwitchToWidget = ContextualizedCommandWithPayload<
+	"switchToWidget",
+	{
+		/** Widget definition declared by the calling plugin. */
+		uuid: string;
+	}
+> & {
+	/** Unique request identifier echoed by the host. */
+	id: string;
+};
+
 /**
  * Command sent to Stream Deck, from the plugin.
  */
@@ -282,7 +303,9 @@ export type PluginCommand =
 	| GetSettings
 	| LogMessage
 	| OpenUrl
+	| ReloadWidget
 	| SendToPropertyInspector
+	| SendToWidget
 	| SetFeedback
 	| SetFeedbackLayout
 	| SetGlobalSettings
@@ -294,4 +317,5 @@ export type PluginCommand =
 	| SetTriggerDescription
 	| ShowAlert
 	| ShowOk
-	| SwitchToProfile;
+	| SwitchToProfile
+	| SwitchToWidget;

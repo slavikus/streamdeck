@@ -255,7 +255,7 @@ class ActionService extends ReadOnlyActionStore {
 			throw new Error("The action's manifestId cannot be undefined.");
 		}
 
-		if (manifest.value !== null && !manifest.value.Actions.some((a) => a.UUID === action.manifestId)) {
+		if (manifest.value !== null && !manifest.value.Actions?.some((a) => a.UUID === action.manifestId)) {
 			throw new Error(`The action's manifestId was not found within the manifest: ${action.manifestId}`);
 		}
 

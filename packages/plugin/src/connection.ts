@@ -4,11 +4,13 @@ import {
 	type PluginCommand,
 	type PluginEventMap,
 	type RegistrationInfo,
+	type WidgetMessage,
 } from "@streamdeck/core";
 import WebSocket from "ws";
 
 import { Version } from "./common/version.js";
 import { logger } from "./logging/index.js";
+import { isWidgetMessage } from "./widgets/store.js";
 
 /**
  * Provides a connection between the plugin and the Stream Deck allowing for messages to be sent and received.
@@ -66,6 +68,9 @@ class Connection extends EventEmitter<ExtendedEventMap> {
 
 			const webSocket = new WebSocket(`ws://127.0.0.1:${this.registrationParameters.port}`);
 			webSocket.onmessage = (ev: WebSocket.MessageEvent): void => this.tryEmit(ev);
+			webSocket.onclose = (): void => {
+				this.emit("disconnected");
+			};
 			webSocket.onopen = (): void => {
 				webSocket.send(
 					JSON.stringify({
@@ -90,6 +95,10 @@ class Connection extends EventEmitter<ExtendedEventMap> {
 	 */
 	public async send(command: PluginCommand): Promise<void> {
 		const connection = await this.connection.promise;
+		if (connection.readyState !== WebSocket.OPEN) {
+			throw new Error("The Stream Deck connection is closed.");
+		}
+
 		const message = JSON.stringify(command);
 
 		this.logger.trace(message);
@@ -175,7 +184,7 @@ class Connection extends EventEmitter<ExtendedEventMap> {
 			const message = JSON.parse(ev.data.toString());
 			if (message.event) {
 				this.logger.trace(ev.data.toString());
-				this.emit(message.event, message);
+				this.emit(isWidgetMessage(message) ? "widget" : message.event, message);
 			} else {
 				this.logger.warn(`Received unknown message: ${ev.data}`);
 			}
@@ -214,10 +223,15 @@ type RegistrationParameters = {
  * An extended event map that includes connection events.
  */
 type ExtendedEventMap = PluginEventMap & {
+	/** Widget inputs share event names with actions but have a distinct payload. */
+	widget: [event: WidgetMessage];
+
 	/**
 	 * Occurs when a connection is established.
 	 */
 	connected: [info: RegistrationInfo];
+	/** The transport closed and pending commands must be rejected. */
+	disconnected: [];
 };
 
 export const connection = new Connection();

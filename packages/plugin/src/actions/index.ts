@@ -6,3 +6,4 @@ export type { ImageOptions, KeyAction, TitleOptions } from "./key.js";
 export type { NeoInfobarAction } from "./neo-infobar.js";
 export type { ActionService } from "./service.js";
 export { SingletonAction } from "./singleton-action.js";
+export { SwitchToWidgetError, type SwitchToWidgetErrorCode, type SwitchToWidgetResult } from "./switch-to-widget.js";
