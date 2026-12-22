@@ -47,12 +47,19 @@ class ManifestJsonFileContext extends JsonFileContext<Manifest> {
 	constructor(path: string, manifestSchema: AnySchema, layoutSchema: AnySchema) {
 		super(path, new JsonSchema<Manifest>(manifestSchema));
 
+		// The schema reports invalid collections and layout types. A widget-only
+		// package can also omit Actions entirely.
+		if (!Array.isArray(this.value.Actions)) {
+			return;
+		}
+
 		const compiledLayoutSchema = new JsonSchema<Layout>(layoutSchema);
-		this.value.Actions?.forEach((action) => {
-			if (action.Encoder?.layout !== undefined && !isPredefinedLayoutLike(action.Encoder?.layout.value)) {
-				const filePath = resolve(dirname(path), action.Encoder.layout.value);
+		this.value.Actions.forEach((action) => {
+			const layout = action.Encoder?.layout;
+			if (typeof layout?.value === "string" && !isPredefinedLayoutLike(layout.value)) {
+				const filePath = resolve(dirname(path), layout.value);
 				this.layoutFiles.push({
-					location: action.Encoder.layout.location,
+					location: layout.location,
 					layout: new JsonFileContext<Layout>(filePath, compiledLayoutSchema),
 				});
 			}

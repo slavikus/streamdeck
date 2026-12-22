@@ -54,6 +54,12 @@ function check(fixture) {
 
 test("package a widget without actions", () => check({ manifest: clock, files: inventory, expect: "accept" }));
 test("reject a missing backend", () => check({ manifest: clock, files: inventory.slice(1), expect: "reject" }));
+test("report malformed actions in mixed packages without crashing layout validation", () => {
+	for (const Actions of [null, {}, [{ UUID: clock.UUID + ".show", Encoder: { layout: 32 } }]]) {
+		const output = check({ manifest: { ...clock, Actions }, files: inventory, expect: "reject" });
+		assert.match(output, /Actions|layout/);
+	}
+});
 test("reject a widget UUID collision with an action", () => {
 	const manifest = structuredClone(clock);
 	manifest.Actions = [

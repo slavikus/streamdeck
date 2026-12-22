@@ -37,11 +37,15 @@ export const manifestFilesExist = rule<PluginContext>(async function (plugin: Pl
 	}
 
 	// Remove layout file paths to validate if they're predefined layouts.
-	plugin.manifest.value.Actions?.forEach((action) => {
-		if (action.Encoder?.layout?.value !== undefined && isPredefinedLayoutLike(action.Encoder?.layout?.value)) {
-			filePaths.delete(action.Encoder.layout.location.instancePath);
+	const actions = plugin.manifest.value.Actions;
+	if (Array.isArray(actions)) {
+		for (const action of actions) {
+			const layout = action.Encoder?.layout;
+			if (typeof layout?.value === "string" && isPredefinedLayoutLike(layout.value)) {
+				filePaths.delete(layout.location.instancePath);
+			}
 		}
-	});
+	}
 
 	// Iterate over the file paths, and validate them.
 	filePaths.forEach((opts, instancePath) => {
