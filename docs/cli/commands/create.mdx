@@ -11,7 +11,7 @@ Stream Deck plugin creation wizard.
 ## Synopsis
 
 ```text
-streamdeck create
+streamdeck create [--widget <sdk>]
 ```
 
 ## Description
@@ -24,6 +24,16 @@ The `create` command guides you through a creation wizard, scaffolding a Stream 
 - **Description**, a brief description of your plugin.
 
 Once the command has completed, the plugin will be automatically installed in Stream Deck, ready-to-run.
+
+## Create a clock widget
+
+The SDK 4 development CLI can scaffold a widget for Stream Deck 9.0. Pass an SDK 4 build of `@elgato/streamdeck` as a local tarball or an npm version that includes widget registration. For example, with the tarball in the current folder, run
+
+```bash
+streamdeck create --widget ./streamdeck-sdk4.tgz
+```
+
+The wizard writes a Node.js backend in `src/plugin.ts` and an HTML clock in the plugin's `widgets/clock/index.html`. The app provides the `@elgato/widget` page module. Keep that import external. See [Widgets](../../sdk/guides/widgets.mdx) to add input or switch the displayed widget from a key.
 
 ## Examples
 

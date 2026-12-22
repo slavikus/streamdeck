@@ -1,0 +1,101 @@
+---
+title: Widgets
+---
+
+# Widgets
+
+A widget draws an HTML page on a Stream Deck screen, touch strip or rectangular region of a desktop Virtual Stream Deck. Use the SDK 4 development builds of the CLI and SDK with Stream Deck 9.0. To start from a working clock, use [streamdeck create --widget](../../cli/commands/create.mdx#create-a-clock-widget).
+
+## Declare a widget
+
+A plugin uses one Node.js backend for all its widgets and [actions](./actions.mdx). Set `SDKVersion` to `4`, `Software.MinimumVersion` to `"9.0"` or later and `Nodejs.Version` to a runtime supported by that app, such as `"24"`. Point `CodePath` to the compiled backend. A widget-only plugin can omit `Actions`.
+
+Add this entry to the top-level `Widgets` array of a plugin with the UUID `com.example.clock`. Keep UUIDs unique across both collections. Package the HTML file and the two images. Omit the image extensions in the manifest.
+
+```json
+{
+    "Name": "Clock",
+    "UUID": "com.example.clock.clock",
+    "Icon": "imgs/actions/counter/icon",
+    "Path": "widgets/clock/index.html",
+    "PreviewImage": "imgs/actions/counter/key",
+    "MaxFrameRate": 1,
+    "Compatibility": [{ "MinimumSize": [48, 48] }]
+}
+```
+
+Every condition in a rule must hold. The widget qualifies when at least one rule matches. Test the allocated width and height in upright CSS pixels. To require a tap, add `"Requires": { "Gestures": ["tap"] }` to the rule. A desktop click qualifies. Use `"Touch": true` inside `Requires` only when a physical touchscreen is essential. To require a grid rectangle, add `"Spans": [[2, 1], [1, 2], [2, 2]]` alongside `MinimumSize`.
+
+## Register the backend
+
+Even when the view handles all input, register a handler and connect once in `src/plugin.ts`.
+
+```ts
+import streamDeck, { SingletonWidget, widget } from "@elgato/streamdeck";
+
+@widget({ UUID: "com.example.clock.clock" })
+class Clock extends SingletonWidget {}
+
+streamDeck.widgets.registerWidget(new Clock());
+streamDeck.connect();
+```
+
+Register each definition once. Handlers can register after connection or device discovery. Registration subscribes to future events. To initialize instances already on screen, iterate over the handler's `widgets` collection. Earlier appearance and input events are never replayed.
+
+In a callback, use `ev.widget` to address one presentation. Inspect `ev.widget.layout` on appearance and on `onWidgetLayoutDidChange`. The backend and view can receive the same input. Choose one place to process each gesture to avoid applying it twice.
+
+## Draw the view
+
+Stream Deck supplies the JavaScript module through an import map. Keep `@elgato/widget` external in page bundles. The matching types-only package provides editor declarations.
+
+```html
+<time></time>
+<script type="module">
+    import view from "@elgato/widget";
+
+    const display = document.querySelector("time");
+    const paint = () => {
+        if (display) display.textContent = new Date().toLocaleTimeString();
+    };
+    let timer = 0;
+    function start() {
+        clearInterval(timer);
+        paint();
+        timer = setInterval(paint, 1000);
+    }
+    view.onWillAppear(start);
+    view.onWillDisappear(() => clearInterval(timer));
+    if (view.visible) start();
+</script>
+```
+
+Use `getSettings()` and `setSettings()` for instance data. Use `getResources()`, `setResources()` and `onDidReceiveResources()` for embedded file references. Writes replace the whole map. Other participants on the same instance receive the update, so preserve entries that they own.
+
+## Show a widget from an action
+
+A key or dial in the same plugin can call `switchToWidget` from its live page context. For example, add this handler to the backend above and declare the corresponding key in `Actions`. Register it before or after connecting.
+
+```ts
+import streamDeck, { action, SingletonAction, SwitchToWidgetError, type KeyDownEvent } from "@elgato/streamdeck";
+
+@action({ UUID: "com.example.clock.show" })
+class ShowClock extends SingletonAction {
+    override async onKeyDown(ev: KeyDownEvent) {
+        try {
+            await ev.action.switchToWidget("com.example.clock.clock");
+        } catch (error) {
+            if (error instanceof SwitchToWidgetError && error.code === "ambiguousRegion") {
+                await ev.action.showAlert();
+                return;
+            }
+            throw error;
+        }
+    }
+}
+
+streamDeck.actions.registerAction(new ShowClock());
+```
+
+The promise resolves with status `activated` when the selection commits or `unchanged` when the same widget is already active. The view may still be loading. A host rejection carries a `SwitchToWidgetError.code`. A dropped connection rejects the request without a host code.
+
+A physical screen can start empty. A desktop grid needs an existing region. With several compatible regions, link the action to one in **Widget Destination**. A deleted destination returns `noRegion`. Leaving the page restores its saved layout and discards temporary settings and resources.
