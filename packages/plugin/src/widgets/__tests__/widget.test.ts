@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 import { WS } from "vitest-websocket-mock";
 
 import { registrationInfo } from "../../__mocks__/registration.js";
+import { Version } from "../../common/version.js";
 import type { Widget, WidgetDialRotateEvent, WidgetWillAppearEvent } from "../../index.js";
 
 vi.mock("../../logging/index.js");
@@ -47,7 +48,9 @@ describe("widget protocol", () => {
 			JSON.stringify(registrationInfo),
 		];
 		server = new WS("ws://127.0.0.1:12377", { jsonProtocol: true });
-		const { getManifest } = await import("../../manifest.js");
+		const { getManifest, getSDKVersion, getSoftwareMinimumVersion } = await import("../../manifest.js");
+		vi.mocked(getSDKVersion).mockReturnValue(4);
+		vi.mocked(getSoftwareMinimumVersion).mockReturnValue(new Version("9.0"));
 		vi.mocked(getManifest).mockReturnValue({
 			...getManifest()!,
 			SDKVersion: 4,
@@ -100,6 +103,47 @@ describe("widget protocol", () => {
 			expect(() => sdk.streamDeck.widgets.registerWidget(new Undeclared())).toThrow(UUID);
 		}
 		expect(server.messages).toHaveLength(1);
+	});
+
+	it("switches on a hot-plugged device before the widget handler registers", async () => {
+		process.argv[process.argv.length - 1] = JSON.stringify({ ...registrationInfo, devices: [] });
+		await connect();
+		const { streamDeck } = sdk;
+		expect(streamDeck.devices.length).toBe(0);
+		const deviceInfo = { name: "Hot-plugged X", type: sdk.DeviceType.StreamDeckX, size: { rows: 1, columns: 1 } };
+		server.send({ event: "deviceDidConnect", device, deviceInfo });
+		server.send({
+			event: "willAppear",
+			context: "source",
+			device,
+			action,
+			payload: { ...snapshot, controller: "Keypad", coordinates: { column: 0, row: 0 }, isInMultiAction: false },
+		});
+		const source = streamDeck.actions.getActionById("source")!;
+		const pending = source.switchToWidget(uuid);
+		await expect(server).toReceiveMessage({
+			event: "switchToWidget",
+			id: expect.any(String),
+			context: "source",
+			payload: { uuid },
+		});
+		const { id } = server.messages.at(-1) as { id: string };
+		server.send(appearance("a"));
+		server.send({ event: "switchToWidgetResult", id, context: "source", payload: { status: "activated" } });
+		await expect(pending).resolves.toEqual({ status: "activated" });
+
+		@sdk.widget({ UUID: uuid })
+		class Countdown extends sdk.SingletonWidget {
+			public override onDialDown = vi.fn();
+			public override onWillAppear = vi.fn();
+		}
+		const handler = new Countdown();
+		streamDeck.widgets.registerWidget(handler);
+		expect(Array.from(handler.widgets, (widget) => widget.device.id)).toEqual([device]);
+		expect(handler.onWillAppear).not.toHaveBeenCalled();
+		server.send({ event: "dialDown", action: uuid, context: "a", device, payload: { ...snapshot, dial: 0 } });
+		expect(handler.onDialDown).toHaveBeenCalledOnce();
+		expect(server.messages).toHaveLength(2); // registerPlugin and switchToWidget only
 	});
 
 	it("tracks visible instances before registration without replaying appearance or input", async () => {

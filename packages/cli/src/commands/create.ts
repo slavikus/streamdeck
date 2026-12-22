@@ -236,7 +236,7 @@ function createTemplateRenderer(
  * @param destination Destination where the plugin is being created.
  * @param pluginInfo Information about the plugin.
  */
-async function renderTemplate(destination: string, pluginInfo: PluginInfo): Promise<void> {
+export async function renderTemplate(destination: string, pluginInfo: PluginInfo): Promise<void> {
 	const template = createTemplateRenderer(destination, pluginInfo);
 	await Promise.all([
 		template.copy(".vscode"),

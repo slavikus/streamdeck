@@ -47,6 +47,7 @@
         "lint": "eslint --max-warnings 0",
         "typecheck": "wireit",
         "test": "wireit",
+        "test:widget-scaffold": "pnpm --filter @elgato/streamdeck... run build && pnpm run build:bin && node --test tests/widget-scaffold.test.mjs",
         "prepack": "cp ../../LICENSE . && pnpm --filter @elgato/docs run build cli"
     },
     "wireit": {
